@@ -394,5 +394,44 @@ class TestAggregatorAndHybridFilters(unittest.TestCase):
                     os.environ[k] = v
 
 
+class TestWebhookStartup(unittest.IsolatedAsyncioTestCase):
+    async def test_webhook_startup_injects_bot_without_type_error(self) -> None:
+        import logging
+        from unittest.mock import AsyncMock, MagicMock
+        from aiohttp import web
+        from aiogram import Bot, Dispatcher
+        import main as bot_main
+
+        dp = Dispatcher()
+        fake_bot = MagicMock(spec=Bot)
+        fake_bot.set_my_commands = AsyncMock(return_value=True)
+        fake_bot.set_webhook = AsyncMock(return_value=True)
+        fake_bot.session = MagicMock()
+        fake_bot.session.close = AsyncMock(return_value=None)
+
+        settings = Settings(
+            telegram_bot_token="123:test",
+            webhook_base_url="https://example.onrender.com",
+            webhook_secret="sec",
+        )
+        app = bot_main._build_webhook_app(
+            bot=fake_bot,
+            dp=dp,
+            settings=settings,
+            state_store=BotStateStore(),
+            aggregator=ResearchAggregator(settings),
+            http_session=MagicMock(),
+            logger=logging.getLogger("test_webhook"),
+        )
+
+        runner = web.AppRunner(app)
+        try:
+            await runner.setup()
+            fake_bot.set_my_commands.assert_awaited_once()
+            fake_bot.set_webhook.assert_awaited_once()
+        finally:
+            await runner.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()

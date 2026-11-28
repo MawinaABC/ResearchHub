@@ -10,6 +10,7 @@ from aiohttp import web
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
+from aiogram.exceptions import TelegramRetryAfter
 from aiogram.types import BotCommand
 from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
 
@@ -46,7 +47,7 @@ async def _start_health_server(port: int) -> web.AppRunner:
     return runner
 
 
-async def _run_webhook_mode(
+def _build_webhook_app(
     bot: Bot,
     dp: Dispatcher,
     settings: Settings,
@@ -54,9 +55,8 @@ async def _run_webhook_mode(
     aggregator: ResearchAggregator,
     http_session: aiohttp.ClientSession,
     logger: logging.Logger,
-) -> None:
+) -> web.Application:
     assert settings.webhook_base_url is not None
-    port = settings.port or 8080
     secret = settings.webhook_secret or hashlib.sha256(
         settings.telegram_bot_token.encode("utf-8")
     ).hexdigest()[:32]
@@ -70,13 +70,21 @@ async def _run_webhook_mode(
         http_session=http_session,
     )
 
-    async def _on_startup(target_bot: Bot) -> None:
-        await setup_bot_commands(target_bot)
-        await target_bot.set_webhook(
-            url=webhook_url,
-            secret_token=secret,
-            drop_pending_updates=True,
-        )
+    async def _on_startup(bot: Bot) -> None:
+        await setup_bot_commands(bot)
+        for attempt in range(2):
+            try:
+                await bot.set_webhook(
+                    url=webhook_url,
+                    secret_token=secret,
+                    drop_pending_updates=True,
+                )
+                break
+            except TelegramRetryAfter as exc:
+                if attempt == 0:
+                    await asyncio.sleep(exc.retry_after + 0.5)
+                else:
+                    raise
         logger.info("Webhook установлен: %s", webhook_url)
 
     dp.startup.register(_on_startup)
@@ -90,7 +98,22 @@ async def _run_webhook_mode(
         secret_token=secret,
     ).register(app, path=webhook_path)
     setup_application(app, dp, bot=bot)
+    return app
 
+
+async def _run_webhook_mode(
+    bot: Bot,
+    dp: Dispatcher,
+    settings: Settings,
+    state_store: BotStateStore,
+    aggregator: ResearchAggregator,
+    http_session: aiohttp.ClientSession,
+    logger: logging.Logger,
+) -> None:
+    port = settings.port or 8080
+    app = _build_webhook_app(
+        bot, dp, settings, state_store, aggregator, http_session, logger
+    )
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, host="0.0.0.0", port=port)
