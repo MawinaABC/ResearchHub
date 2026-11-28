@@ -2,11 +2,11 @@
 
 **Telegram-бот для умного поиска, фильтрации и подбора научных статей (Research Papers) на любую тему.**
 
-Работает полностью бесплатно на базе открытых академических API — без платных LLM-подписок и обязательных сторонних ключей. Поддерживает запросы на русском и английском языках, объединяет результаты из 5 крупных научных баз, удаляет дубликаты и собирает структурированные подборки для быстрого входа в любую область исследований.
+Работает на базе открытых академических API без платных LLM-подписок. Поддерживает запросы на русском и английском языках, объединяет результаты из 5 мировых научных баз, удаляет дубликаты и собирает структурированные подборки для быстрого входа в любую область исследований.
 
 ---
 
-## ✨ Основные возможности
+## ✨ Возможности
 
 ### 🌐 Мультиисточниковый поиск по 5 научным базам
 Бот параллельно опрашивает:
@@ -17,10 +17,10 @@
 - **Europe PMC / PubMed** — 43M+ статей по медицине, биологии, нейронаукам и психологии
 
 ### 🔄 Кросс-базовая дедупликация
-Если одна и та же публикация найдена сразу в нескольких источниках (например, число цитирований и журнал в **Crossref/OpenAlex**, а бесплатный PDF — на **arXiv** или в **Europe PMC**), бот объединяет записи по DOI, arXiv ID и нормализованному заголовку в единую полную карточку.
+Если одна и та же публикация найдена сразу в нескольких источниках (например, число цитирований и журнал в **Crossref/OpenAlex**, а бесплатный PDF — на **arXiv** или в **Europe PMC**), бот объединяет записи по DOI, arXiv ID и нормализованному заголовку в единую карточку.
 
 ### 🇷🇺 → 🇬🇧 Автоматический перевод запросов
-Русскоязычные темы автоматически переводятся в англоязычную научную формулировку с помощью кэшируемого переводчика без LLM (с поддержкой научных терминов через межъязыковые связи). Опцию можно включать и отключать в фильтрах.
+Русскоязычные темы автоматически переводятся в англоязычную научную формулировку с поддержкой точных терминов и кэшированием. При желании автоперевод можно отключить в фильтрах.
 
 ### ⚙️ Гибридные фильтры и режимы подбора (`/filters`)
 - **Сортировка и режимы:**
@@ -37,7 +37,7 @@
 ### 📄 Детальная карточка статьи
 Для каждой статьи из выдачи доступны:
 - Полный заголовок, список авторов, год, издание, DOI / arXiv ID и аннотация (Abstract)
-- Прямые ссылки на страницу публикации и скачивание открытого PDF (если доступен)
+- Прямые ссылки на страницу публикации и скачивание открытого PDF
 - Экспорт библиографической ссылки в **BibTeX** одним нажатием
 - Подбор похожих работ (**«🔗 Подобрать похожие»**) через графы рекомендаций Semantic Scholar и OpenAlex
 
@@ -67,18 +67,18 @@ retrieval augmented generation year:2023+ cites:20 +pdf
 
 ---
 
-## 🗂 Структура проекта
+## 🗂 Архитектура проекта
 
 ```text
 ResearchHub/
 ├── main.py                          # Точка входа (polling / webhook + healthcheck)
-├── Dockerfile                       # Образ для Docker-деплоя (Hugging Face Spaces, Koyeb и др.)
-├── render.yaml                      # Blueprint-конфигурация для Render
-├── railway.json                     # Конфигурация сборки и запуска для Railway (Railpack)
+├── Dockerfile                       # Образ для Docker-деплоя
+├── render.yaml                      # Конфигурация для Render
+├── railway.json                     # Конфигурация для Railway
 ├── requirements.txt                 # Зависимости Python
 ├── .env.example                     # Шаблон переменных окружения
 ├── bot/
-│   ├── config.py                    # Конфигурация и загрузка переменных окружения
+│   ├── config.py                    # Загрузка конфигурации
 │   ├── models.py                    # Модели Paper, SearchFilters, SearchResponse и экспорт BibTeX
 │   ├── state.py                     # Хранилище фильтров пользователей и сессий выдачи
 │   ├── services/
@@ -89,7 +89,7 @@ ResearchHub/
 │   │       ├── openalex.py          # OpenAlex REST API
 │   │       ├── semantic_scholar.py  # Semantic Scholar Graph & Recommendations API
 │   │       ├── crossref.py          # Crossref Works API
-│   │       ├── arxiv.py             # arXiv Atom API (с соблюдением лимита 1 req / 3s)
+│   │       ├── arxiv.py             # arXiv Atom API
 │   │       └── europepmc.py         # Europe PMC REST API
 │   ├── ui/
 │   │   ├── formatters.py            # HTML-форматирование карточек, выдачи и панели фильтров
@@ -104,75 +104,6 @@ ResearchHub/
 
 ---
 
-## 🛠 Локальный запуск (Self-Hosting)
+## ⚖️ Источники данных
 
-**Требования:** Python 3.11+
-
-1. Клонируйте репозиторий и перейдите в директорию проекта:
-   ```bash
-   git clone https://github.com/MawinaABC/ResearchHub.git
-   cd ResearchHub
-   ```
-
-2. Создайте виртуальное окружение и установите зависимости:
-   ```bash
-   python -m venv .venv
-   # Linux / macOS:
-   source .venv/bin/activate
-   # Windows (PowerShell):
-   .\.venv\Scripts\Activate.ps1
-
-   pip install -r requirements.txt
-   ```
-
-3. Создайте файл `.env` на основе `.env.example` и укажите токен Telegram-бота (получить можно у `@BotFather`):
-   ```env
-   TELEGRAM_BOT_TOKEN=your_telegram_bot_token_here
-   CONTACT_EMAIL=research-bot@example.org
-   OPENALEX_API_KEY=
-   REQUEST_TIMEOUT_SECONDS=10
-   ```
-   > `OPENALEX_API_KEY` не обязателен — бот работает без него, используя открытые лимиты API.
-
-4. Запустите бота:
-   ```bash
-   python main.py
-   ```
-
----
-
-## ☁️ Бесплатный деплой (Render / Hugging Face Spaces / Railway)
-
-Бот поддерживает два режима запуска:
-- **Polling** (по умолчанию, локально и на воркерах) — при заданной переменной `PORT` автоматически поднимает HTTP healthcheck (`/health`).
-- **Webhook** — автоматически включается, если задана `WEBHOOK_BASE_URL` (или `RENDER_EXTERNAL_URL` на Render), что позволяет боту просыпаться по входящим сообщениям на бесплатных тарифах.
-
-### Вариант 1: Render (Free Web Service, без привязки карты)
-1. Нажмите **New → Blueprint** в [Render Dashboard](https://dashboard.render.com/) и выберите репозиторий `MawinaABC/ResearchHub` — конфигурация подхватится автоматически из [render.yaml](render.yaml).
-2. Укажите `TELEGRAM_BOT_TOKEN` и задеплойте сервис. Render автоматически передаст `RENDER_EXTERNAL_URL` и `PORT`.
-
-### Вариант 2: Hugging Face Spaces (Docker, бесплатно 24/7)
-1. Создайте новый Space на [Hugging Face Spaces](https://huggingface.co/spaces) с SDK **Docker**.
-2. Подключите или загрузите файлы репозитория (используется [Dockerfile](Dockerfile)).
-3. В **Settings → Variables and secrets** добавьте secret `TELEGRAM_BOT_TOKEN` и переменную `PORT=7860`.
-
-### Вариант 3: Railway
-Проект также готов к деплою на Railway через [railway.json](railway.json) (Railpack): подключите репозиторий `MawinaABC/ResearchHub` и добавьте `TELEGRAM_BOT_TOKEN` в **Variables**.
-
----
-
-## 🧪 Тестирование
-
-```bash
-python -m pytest -v
-```
-Или стандартным модулем `unittest`:
-```bash
-python -m unittest discover -s tests -v
-```
-
----
-
-## ⚖️ Источники данных и лицензирование
-
-Метаданные статей получаются в реальном времени через официальные открытые API [OpenAlex](https://help.openalex.org/), [Semantic Scholar](https://www.semanticscholar.org/product/api), [Crossref](https://www.crossref.org/documentation/retrieve-metadata/rest-api/), [arXiv](https://info.arxiv.org/help/api/index.html) и [Europe PMC](https://europepmc.org/). При использовании или распространении полных текстов публикаций проверяйте условия лицензии конкретной статьи.
+Метаданные статей получаются в реальном времени через официальные открытые API [OpenAlex](https://help.openalex.org/), [Semantic Scholar](https://www.semanticscholar.org/product/api), [Crossref](https://www.crossref.org/documentation/retrieve-metadata/rest-api/), [arXiv](https://info.arxiv.org/help/api/index.html) и [Europe PMC](https://europepmc.org/).
