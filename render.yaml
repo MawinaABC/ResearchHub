@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: researchhub-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python main.py
+    healthCheckPath: /health
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: CONTACT_EMAIL
+        value: research-bot@example.org
+      - key: REQUEST_TIMEOUT_SECONDS
+        value: "10"
+      - key: PYTHONUNBUFFERED
+        value: "1"

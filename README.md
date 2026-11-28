@@ -71,7 +71,9 @@ retrieval augmented generation year:2023+ cites:20 +pdf
 
 ```text
 ResearchHub/
-├── main.py                          # Точка входа, запуск polling и пула HTTP-сессий
+├── main.py                          # Точка входа (polling / webhook + healthcheck)
+├── Dockerfile                       # Образ для Docker-деплоя (Hugging Face Spaces, Koyeb и др.)
+├── render.yaml                      # Blueprint-конфигурация для Render
 ├── railway.json                     # Конфигурация сборки и запуска для Railway (Railpack)
 ├── requirements.txt                 # Зависимости Python
 ├── .env.example                     # Шаблон переменных окружения
@@ -139,13 +141,23 @@ ResearchHub/
 
 ---
 
-## ☁️ Деплой на Railway
+## ☁️ Бесплатный деплой (Render / Hugging Face Spaces / Railway)
 
-Проект готов к деплою на Railway через [railway.json](railway.json) (Railpack):
+Бот поддерживает два режима запуска:
+- **Polling** (по умолчанию, локально и на воркерах) — при заданной переменной `PORT` автоматически поднимает HTTP healthcheck (`/health`).
+- **Webhook** — автоматически включается, если задана `WEBHOOK_BASE_URL` (или `RENDER_EXTERNAL_URL` на Render), что позволяет боту просыпаться по входящим сообщениям на бесплатных тарифах.
 
-1. Создайте проект в Railway и подключите репозиторий `MawinaABC/ResearchHub`.
-2. В разделе **Variables** добавьте переменную `TELEGRAM_BOT_TOKEN` с токеном вашего бота.
-3. Railway автоматически установит зависимости из `requirements.txt` и запустит воркер командой `python main.py`.
+### Вариант 1: Render (Free Web Service, без привязки карты)
+1. Нажмите **New → Blueprint** в [Render Dashboard](https://dashboard.render.com/) и выберите репозиторий `MawinaABC/ResearchHub` — конфигурация подхватится автоматически из [render.yaml](render.yaml).
+2. Укажите `TELEGRAM_BOT_TOKEN` и задеплойте сервис. Render автоматически передаст `RENDER_EXTERNAL_URL` и `PORT`.
+
+### Вариант 2: Hugging Face Spaces (Docker, бесплатно 24/7)
+1. Создайте новый Space на [Hugging Face Spaces](https://huggingface.co/spaces) с SDK **Docker**.
+2. Подключите или загрузите файлы репозитория (используется [Dockerfile](Dockerfile)).
+3. В **Settings → Variables and secrets** добавьте secret `TELEGRAM_BOT_TOKEN` и переменную `PORT=7860`.
+
+### Вариант 3: Railway
+Проект также готов к деплою на Railway через [railway.json](railway.json) (Railpack): подключите репозиторий `MawinaABC/ResearchHub` и добавьте `TELEGRAM_BOT_TOKEN` в **Variables**.
 
 ---
 

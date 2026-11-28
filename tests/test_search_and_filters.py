@@ -371,6 +371,28 @@ class TestAggregatorAndHybridFilters(unittest.TestCase):
         self.assertEqual(parse_year_range_input("2018-2023"), (2018, 2023))
         self.assertIsNone(parse_year_range_input("quantum computing"))
 
+    def test_load_settings_webhook_and_port(self) -> None:
+        import os
+        from bot.config import load_settings
+
+        old_env = {
+            k: os.environ.get(k)
+            for k in ("TELEGRAM_BOT_TOKEN", "PORT", "RENDER_EXTERNAL_URL", "WEBHOOK_BASE_URL")
+        }
+        try:
+            os.environ["TELEGRAM_BOT_TOKEN"] = "123:test"
+            os.environ["PORT"] = "7860"
+            os.environ["RENDER_EXTERNAL_URL"] = "https://researchhub.onrender.com/"
+            cfg = load_settings(require_token=True)
+            self.assertEqual(cfg.port, 7860)
+            self.assertEqual(cfg.webhook_base_url, "https://researchhub.onrender.com")
+        finally:
+            for k, v in old_env.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
 
 if __name__ == "__main__":
     unittest.main()

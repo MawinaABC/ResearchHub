@@ -19,6 +19,9 @@ class Settings:
     cache_ttl_seconds: int = 900
     results_per_source: int = 20
     page_size: int = 5
+    port: int | None = None
+    webhook_base_url: str | None = None
+    webhook_secret: str | None = None
 
     @property
     def user_agent(self) -> str:
@@ -43,9 +46,20 @@ def load_settings(*, require_token: bool = True) -> Settings:
     except ValueError:
         timeout = 10.0
 
+    raw_port = (os.getenv("PORT") or "").strip()
+    port = int(raw_port) if raw_port.isdigit() else None
+
+    webhook_base = (
+        os.getenv("WEBHOOK_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or ""
+    ).strip().rstrip("/") or None
+    webhook_secret = (os.getenv("WEBHOOK_SECRET") or "").strip() or None
+
     return Settings(
         telegram_bot_token=token,
         contact_email=contact_email,
         openalex_api_key=openalex_key,
         request_timeout=max(3.0, min(timeout, 30.0)),
+        port=port,
+        webhook_base_url=webhook_base,
+        webhook_secret=webhook_secret,
     )
